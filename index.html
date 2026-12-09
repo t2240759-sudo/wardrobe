@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Digital Wardrobe</title>
+<style>
+*{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;background:#f6f6f6;padding-bottom:80px}
+header{position:sticky;top:0;background:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;z-index:100}
+header b{font-size:18px} header button{background:#000;color:#fff;border:none;padding:9px 14px;border-radius:20px;font-size:14px}
+.tabs{display:flex;gap:8px;padding:12px;overflow-x:auto}
+.tabs button{padding:10px 18px;border-radius:20px;border:1px solid #ddd;background:#fff;white-space:nowrap}
+.tabs button.active{background:#000;color:#fff}
+.page{display:none;padding:0 12px} .page.active{display:block}
+.card{background:#fff;border-radius:16px;padding:10px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card img{width:100%;height:180px;object-fit:contain;background:#fff;border-radius:10px}
+.card b{font-size:14px} .card p{font-size:12px;color:#888;margin:4px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input,select{width:100%;padding:12px;margin:8px 0;border-radius:12px;border:1px solid #ddd;background:#fff;font-size:15px}
+.btn{width:100%;padding:14px;background:#000;color:#fff;border:none;border-radius:12px;font-size:16px;margin-top:8px}
+.small{font-size:12px;color:#777}
+#stage{position:relative;width:100%;height:520px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #eee}
+#modelImg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:96%;z-index:1;object-fit:contain}
+.layer{position:absolute;cursor:move;touch-action:none;z-index:2}
+.layer img{width:100%;display:block;pointer-events:none}
+.layer.selected{outline:2px solid #000}
+.controls{display:flex;gap:6px;overflow-x:auto;padding:10px 0}
+.controls button{white-space:nowrap;padding:8px 12px;border-radius:20px;border:1px solid #ddd;background:#fff}
+.wardrobeRow{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
+.wardrobeRow img{width:70px;height:90px;object-fit:contain;background:#fff;border-radius:10px;border:1px solid #ddd}
+#status{text-align:center;font-size:13px;color:#000;padding:8px}
+</style>
+</head>
+<body>
+
+<header><b>👗 My Wardrobe</b><button onclick="showPage('upload')">+ Add</button></header>
+
+<div class="tabs">
+<button id="tab-wardrobe" class="active" onclick="showPage('wardrobe')">Wardrobe</button>
+<button id="tab-studio" onclick="showPage('studio')">Studio / Try On</button>
+<button id="tab-upload" onclick="showPage('upload')">Upload</button>
+<button id="tab-outfits" onclick="showPage('outfits')">Saved Outfits</button>
+</div>
+
+<div id="status"></div>
+
+<!-- WARDROBE PAGE -->
+<div id="page-wardrobe" class="page active">
+<p class="small" style="padding:0 4px">Tap any item to add it to Studio. Everything is saved in your browser.</p>
+<div id="wardrobeGrid" class="grid"></div>
+<p id="emptyMsg" style="text-align:center;margin-top:40px;color:#888">No items yet.<br>Go to Upload and take a photo from your phone.</p>
+</div>
+
+<!-- UPLOAD PAGE -->
+<div id="page-upload" class="page">
+<div class="card">
+<h3 style="margin:4px">Add Clothing</h3>
+
+<!-- HIDDEN INPUTS -->
+<input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="galleryInput" accept="image/*" style="display:none">
+
+<!-- TWO BUTTONS -->
+<div style="display:flex;gap:8px;margin:10px 0">
+<button type="button" onclick="document.getElementById('photoInput').click()" style="flex:1;padding:14px;background:#000;color:#fff;border:none;border-radius:12px;font-size:15px">📸 Take Photo</button>
+<button type="button" onclick="document.getElementById('galleryInput').click()" style="flex:1;padding:14px;background:#fff;color:#000;border:1px solid #000;border-radius:12px;font-size:15px">🖼️ Choose from Gallery</button>
+</div>
+<p id="chosenFileName" class="small" style="text-align:center">No photo chosen yet</p>
+
+<input id="itemName" placeholder="e.g. Blue Denim Jacket">
+<select id="itemCategory"><option>Tops</option><option>Bottoms</option><option>Jackets</option><option>Dresses</option><option>Shoes</option><option>Accessories</option></select>
+<select id="itemAngle"><option>Front</option><option>Back</option><option>Side</option><option>Detail</option></select>
+<button class="btn" onclick="addItem()">Upload & Auto-Clean ✨</button>
+<p class="small">It will auto-remove background and make it white, like shopping apps. This runs in your browser, no server needed.</p>
+<img id="preview" style="display:none;width:100%;max-height:300px;object-fit:contain;margin-top:10px">
+</div>
+
+<!-- MODEL UPLOAD ALSO HAS BOTH OPTIONS -->
+<div class="card" style="margin-top:12px">
+<h3 style="margin:4px">Add / Change Model Photo</h3>
+<input type="file" id="modelCameraInput" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="modelGalleryInput" accept="image/*" style="display:none">
+<div style="display:flex;gap:8px;margin:10px 0">
+<button type="button" onclick="document.getElementById('modelCameraInput').click()" style="flex:1;padding:12px;background:#000;color:#fff;border:none;border-radius:12px">📸 Take Model Photo</button>
+<button type="button" onclick="document.getElementById('modelGalleryInput').click()" style="flex:1;padding:12px;background:#fff;color:#000;border:1px solid #000;border-radius:12px">🖼️ Gallery</button>
+</div>
+<p id="modelChosen" class="small">No model photo chosen yet</p>
+<button class="btn" onclick="changeModel()">Update Model Photo</button>
+</div>
+</div>
+
+<!-- STUDIO PAGE -->
+<div id="page-studio" class="page">
+<div id="stage"><p id="noModelMsg" style="text-align:center;padding-top:220px;color:#888">Upload your full-body photo from Upload page 👇</p><img id="modelImg" style="display:none"></div>
+<div class="controls">
+<button onclick="changeLayer(1)">Bring Forward</button>
+<button onclick="changeLayer(-1)">Send Back</button>
+<button onclick="resizeSelected(1.15)">Bigger +</button>
+<button onclick="resizeSelected(0.85)">Smaller -</button>
+<button onclick="deleteSelected()">Remove</button>
+<button onclick="saveOutfit()" style="background:#000;color:#fff">Save Outfit</button>
+</div>
+<div class="card">
+<b>Quick Change Model</b>
+<p class="small">Go to Upload tab to add a new model photo with Camera / Gallery.</p>
+<button class="btn" onclick="showPage('upload')">Go to Upload Model</button>
+</div>
+<p style="margin:14px 4px 4px"><b>Tap to Add to Outfit:</b></p>
+<div id="studioRow" class="wardrobeRow"></div>
+</div>
+
+<!-- OUTFITS PAGE -->
+<div id="page-outfits" class="page">
+<div id="outfitList"></div>
+<p id="noOutfit" style="text-align:center;color:#888;margin-top:30px">No saved outfits yet.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/dist/index.umd.js"></script>
+<script>
+let items = JSON.parse(localStorage.getItem('wardrobe_items') || '[]');
+let outfits = JSON.parse(localStorage.getItem('wardrobe_outfits') || '[]');
+let modelImg = localStorage.getItem('wardrobe_model') || '';
+let selected = null, z = 10;
+let selectedModelFile = null;
+
+function saveAll(){
+  localStorage.setItem('wardrobe_items', JSON.stringify(items));
+  localStorage.setItem('wardrobe_outfits', JSON.stringify(outfits));
+  if(modelImg) localStorage.setItem('wardrobe_model', modelImg);
+}
+function setStatus(t){ document.getElementById('status').innerText = t; setTimeout(()=>document.getElementById('status').innerText='', 4000); }
+
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  render();
+}
+
+function fileToDataURL(file){ return new Promise(res=>{ let r=new FileReader(); r.onload=e=>res(e.target.result); r.readAsDataURL(file); }); }
+function compressImage(dataUrl, maxW=800){
+  return new Promise(res=>{
+    let img=new Image(); img.onload=()=>{
+      let scale=Math.min(1, maxW/img.width);
+      let c=document.createElement('canvas'); c.width=img.width*scale; c.height=img.height*scale;
+      let ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(img,0,0,c.width,c.height);
+      res(c.toDataURL('image/jpeg',0.85));
+    }; img.src=dataUrl;
+  });
+}
+
+// ---------- CLOTHING PHOTO - BOTH INPUTS ----------
+async function handlePhotoSelect(e){
+  let f=e.target.files[0]; if(!f) return;
+  document.getElementById('chosenFileName').innerText = "Selected: " + f.name;
+  let url=await fileToDataURL(f);
+  let p=document.getElementById('preview'); p.src=url; p.style.display='block';
+}
+document.getElementById('photoInput').addEventListener('change', handlePhotoSelect);
+document.getElementById('galleryInput').addEventListener('change', handlePhotoSelect);
+
+// ---------- MODEL PHOTO - BOTH INPUTS ----------
+async function handleModelSelect(e){
+  let f=e.target.files[0]; if(!f) return;
+  selectedModelFile = f;
+  document.getElementById('modelChosen').innerText = "Selected Model: " + f.name;
+}
+document.getElementById('modelCameraInput').addEventListener('change', handleModelSelect);
+document.getElementById('modelGalleryInput').addEventListener('change', handleModelSelect);
+
+// ---------- ADD ITEM ----------
+async function addItem(){
+  let file=document.getElementById('photoInput').files[0] || document.getElementById('galleryInput').files[0];
+  let name=document.getElementById('itemName').value.trim();
+  if(!file || !name){ alert('Please choose a photo and enter a name'); return; }
+  setStatus('Removing background... please wait 5-10 sec...');
+  try{
+    let blob = await ImglyBackgroundRemoval.removeBackground(file);
+    let raw = await fileToDataURL(blob);
+    let cleaned = await compressImage(raw);
+    items.unshift({id:Date.now(), name, category:document.getElementById('itemCategory').value, angle:document.getElementById('itemAngle').value, image:cleaned});
+    saveAll(); render(); showPage('wardrobe');
+    setStatus('Added! White background done ✨');
+  }catch(err){
+    let raw=await fileToDataURL(file); let cleaned=await compressImage(raw);
+    items.unshift({id:Date.now(), name, category:document.getElementById('itemCategory').value, angle:document.getElementById('itemAngle').value, image:cleaned});
+    saveAll(); render(); showPage('wardrobe');
+    setStatus('Added with simple white background');
+  }
+  document.getElementById('itemName').value='';
+  document.getElementById('photoInput').value=''; document.getElementById('galleryInput').value='';
+  document.getElementById('chosenFileName').innerText='No photo chosen yet';
+  document.getElementById('preview').style.display='none';
+}
+
+// ---------- MODEL ----------
+async function changeModel(){
+  let file=selectedModelFile;
+  if(!file) return alert('Choose a model photo first - Take Photo or Gallery');
+  setStatus('Uploading model...');
+  let raw=await fileToDataURL(file); modelImg=await compressImage(raw, 700);
+  saveAll(); render(); showPage('studio'); setStatus('Model updated! You can change it anytime.');
+}
+
+// ---------- RENDER ----------
+function render(){
+  let grid=document.getElementById('wardrobeGrid'); grid.innerHTML='';
+  document.getElementById('emptyMsg').style.display = items.length ? 'none':'block';
+  items.forEach(it=>{
+    let d=document.createElement('div'); d.className='card';
+    d.innerHTML=`<img src="${it.image}"><b>${it.name}</b><p>${it.category} • ${it.angle}</p><button onclick="deleteItem(${it.id})" style="color:red;background:none;border:none;font-size:12px">Delete</button><br><button onclick="addToStudio('${it.image}')" style="background:#000;color:#fff;border:none;padding:7px 12px;border-radius:20px;margin-top:4px">Try On →</button>`;
+    grid.appendChild(d);
+  });
+  let row=document.getElementById('studioRow'); row.innerHTML='';
+  items.forEach(it=>{ let im=document.createElement('img'); im.src=it.image; im.onclick=()=>addToStudio(it.image); row.appendChild(im); });
+  let m=document.getElementById('modelImg');
+  if(modelImg){ m.src=modelImg; m.style.display='block'; document.getElementById('noModelMsg').style.display='none'; }
+  else { m.style.display='none'; document.getElementById('noModelMsg').style.display='block'; }
+  let ol=document.getElementById('outfitList'); ol.innerHTML='';
+  document.getElementById('noOutfit').style.display = outfits.length ? 'none':'block';
+  outfits.forEach(o=>{
+    let d=document.createElement('div'); d.className='card'; d.style.marginBottom='10px'; d.style.textAlign='left';
+    d.innerHTML=`<b>${o.name}</b> <span class="small">${o.layers.length} items</span><br><button onclick="loadOutfit(${o.id})" style="margin-top:8px;padding:8px 12px;border-radius:20px;border:1px solid #ddd;background:#fff">Load in Studio</button> <button onclick="deleteOutfit(${o.id})" style="color:red;background:none;border:none">Delete</button>`;
+    ol.appendChild(d);
+  });
+}
+function deleteItem(id){ items=items.filter(i=>i.id!==id); saveAll(); render(); }
+function deleteOutfit(id){ outfits=outfits.filter(o=>o.id!==id); saveAll(); render(); }
+
+// ---------- STUDIO ----------
+function addToStudio(src){
+  showPage('studio');
+  setTimeout(()=>{
+    let d=document.createElement('div'); d.className='layer'; d.style.left='35%'; d.style.top='22%'; d.style.width='130px'; d.style.zIndex=++z;
+    d.innerHTML=`<img src="${src}">`;
+    d.addEventListener('click', e=>{ e.stopPropagation(); selectLayer(d); });
+    makeDraggable(d);
+    document.getElementById('stage').appendChild(d);
+    selectLayer(d);
+  }, 100);
+}
+function selectLayer(el){ document.querySelectorAll('.layer').forEach(l=>l.classList.remove('selected')); selected=el; el.classList.add('selected'); }
+function makeDraggable(el){
+  let sx,sy,ox,oy;
+  el.addEventListener('touchstart', e=>{ let t=e.touches[0]; sx=t.clientX; sy=t.clientY; ox=el.offsetLeft; oy=el.offsetTop; }, {passive:true});
+  el.addEventListener('touchmove', e=>{ let t=e.touches[0]; el.style.left=(ox+t.clientX-sx)+'px'; el.style.top=(oy+t.clientY-sy)+'px'; }, {passive:true});
+  el.addEventListener('mousedown', e=>{ sx=e.clientX; sy=e.clientY; ox=el.offsetLeft; oy=el.offsetTop;
+    let mv=ev=>{ el.style.left=(ox+ev.clientX-sx)+'px'; el.style.top=(oy+ev.clientY-sy)+'px'; };
+    let up=()=>document.removeEventListener('mousemove', mv);
+    document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up, {once:true});
+  });
+}
+function changeLayer(dir){ if(!selected) return alert('Tap a clothing item first'); selected.style.zIndex=parseInt(selected.style.zIndex)+dir; }
+function resizeSelected(f){ if(!selected) return alert('Tap a clothing item first'); selected.style.width=(selected.offsetWidth*f)+'px'; }
+function deleteSelected(){ if(selected){ selected.remove(); selected=null; } }
+function saveOutfit(){
+  let layers=[...document.querySelectorAll('.layer')].map(l=>({src:l.querySelector('img').src, left:l.style.left, top:l.style.top, width:l.style.width, z:l.style.zIndex}));
+  if(!layers.length) return alert('Add some clothes first');
+  let name=prompt('Outfit name? e.g. College Look 1'); if(!name) return;
+  outfits.unshift({id:Date.now(), name, layers}); saveAll(); render(); alert('Saved! Go to Saved Outfits to load it later.');
+}
+function loadOutfit(id){
+  let o=outfits.find(x=>x.id===id); if(!o) return;
+  showPage('studio');
+  document.querySelectorAll('.layer').forEach(l=>l.remove());
+  setTimeout(()=>{ o.layers.forEach(l=>{
+    let d=document.createElement('div'); d.className='layer'; d.style.left=l.left; d.style.top=l.top; d.style.width=l.width; d.style.zIndex=l.z;
+    d.innerHTML=`<img src="${l.src}">`; d.addEventListener('click', e=>{e.stopPropagation(); selectLayer(d)}); makeDraggable(d);
+    document.getElementById('stage').appendChild(d);
+  }); }, 150);
+}
+render();
+</script>
+</body>
+</html>
